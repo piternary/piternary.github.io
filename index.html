@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>piternary · proven ternary hardware</title>
+<meta name="description" content="Ternary language models on a small FPGA: every arithmetic circuit formally proven, every run audited against the original weights.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://piternary.com/">
+<meta property="og:title" content="piternary · proven ternary hardware">
+<meta property="og:description" content="AI designs ternary AI hardware, and a formal proof checks every design. Three ternary language models on a Kria KV260 FPGA, every run audited.">
+<meta property="og:image" content="https://piternary.com/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The piternary logo and the line: AI designs ternary AI hardware, and a formal proof checks every design. Beside it, 64 by 64 real BitNet weights as coloured squares.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* Trit colours carry through every figure: +1 amber, -1 blue, 0 blank. No external requests: system fonts only. */
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --ink: #132030; --muted: #586676; --line: #d5dce4;
+  --pos: #c2711a; --neg: #2b68ac; --zero: #e5eaf0; --ok: #2b7951; --bad: #bd3a2b; --accent: #1c6985;
+  --f-display: "Avenir Next", "Segoe UI Variable Display", "Helvetica Neue", Arial, sans-serif;
+  --f-body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --f-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0e141b; --surface: #15202a; --ink: #e4ebf2; --muted: #94a3b3; --line: #293745;
+  --pos: #e59a3e; --neg: #5d9ce2; --zero: #1e2a36; --ok: #4cb97b; --bad: #f06b5b; --accent: #52b3d1; color-scheme: dark } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--f-body); }
+.wrap { max-width: 1060px; margin: 0 auto; padding-block: 36px 64px;
+  padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 72px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.015em; }
+h1 { font-size: clamp(2.1rem, 5.2vw, 3.4rem); font-weight: 800; line-height: 1.04; }
+h2 { font-size: clamp(1.45rem, 3vw, 1.8rem); font-weight: 700; line-height: 1.15; }
+h3 { font-size: 1.08rem; font-weight: 700; }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--accent); }
+.eyebrow { font: 500 0.76rem/1 var(--f-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.mono, code { font-family: var(--f-mono); font-size: 0.88em; }
+.muted { color: var(--muted); }
+section { display: grid; gap: 20px; min-width: 0; }
+
+/* top bar */
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 1.05rem var(--f-mono); color: var(--ink); text-decoration: none; letter-spacing: 0.01em; }
+.brand .mark { width: 40px; height: 40px; display: block; }
+nav { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.92rem; }
+nav a { color: var(--muted); text-decoration: none; } nav a:hover { color: var(--ink); }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 44px; align-items: center; }
+.hero-text { display: grid; gap: 20px; min-width: 0; }
+.lede { font-size: 1.14rem; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 9px 14px; border: 1px solid var(--ink); border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem; }
+.btn.primary { background: var(--ink); color: var(--bg); }
+.btn.soon { border-style: dashed; color: var(--muted); border-color: var(--line); cursor: default; }
+figure { margin: 0; display: grid; gap: 10px; min-width: 0; }
+figcaption { font-size: 0.84rem; color: var(--muted); max-width: 58ch; }
+#wcanvas { width: 100%; max-width: 400px; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); background: var(--surface); justify-self: center; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; font: 0.8rem var(--f-mono); color: var(--muted); }
+.sw { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); }
+
+/* facts */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.fact { border-top: 2px solid var(--ink); padding-top: 12px; display: grid; gap: 4px; align-content: start; }
+.fact b { font: 800 1.9rem/1.05 var(--f-display); font-variant-numeric: tabular-nums; }
+.fact span { font-size: 0.9rem; color: var(--muted); line-height: 1.45; }
+
+/* checks */
+.checks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); background: var(--surface); }
+.checks > div { padding: 20px; display: grid; gap: 8px; align-content: start; border-right: 1px solid var(--line); min-width: 0; }
+.checks > div:last-child { border-right: 0; }
+.checks .k { font: 500 0.74rem var(--f-mono); color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+.checks p { font-size: 0.94rem; color: var(--muted); }
+.planted { border-left: 3px solid var(--pos); padding: 4px 0 4px 14px; max-width: 70ch; }
+
+/* tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 0.7rem var(--f-mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); background: var(--bg); }
+th:first-child, td:first-child { text-align: left; }
+tr.base td { color: var(--muted); }
+.note { font-size: 0.86rem; color: var(--muted); max-width: 72ch; }
+
+/* sweep chart */
+.chart { border: 1px solid var(--line); background: var(--surface); padding: 12px; overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 660px; height: auto; }
+
+.limits { margin: 0; padding-left: 1.1em; display: grid; gap: 10px; max-width: 72ch; }
+.limits li::marker { color: var(--pos); }
+.about { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.contact { border: 1px solid var(--line); background: var(--surface); padding: 18px 20px; display: grid; gap: 8px; }
+.contact .addr { font: 600 1rem var(--f-mono); word-break: break-all; }
+footer { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+@media (max-width: 800px) {
+  .hero, .about { grid-template-columns: minmax(0, 1fr); }
+  .facts, .checks { grid-template-columns: minmax(0, 1fr); }
+  .checks > div { border-right: 0; border-bottom: 1px solid var(--line); }
+  .checks > div:last-child { border-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="bar">
+  <a class="brand" href="./"><img class="mark" src="logo.svg" alt="" width="40" height="40">piternary</a>
+  <nav><a href="#models">Models</a><a href="#checks">How it is checked</a><a href="#silicon">On the chip</a><a href="#about">About</a></nav>
+</div>
+
+<header class="hero">
+  <div class="hero-text">
+    <div class="eyebrow">Proven ternary hardware</div>
+    <h1>Language models on additions alone. Every circuit proven, every run audited.</h1>
+    <p class="lede">Ternary language models keep each weight at −1, 0 or +1, so their matrix multiplications become additions. Here, three published ternary models up to eight billion weights write text on a small AMD Kria KV260 FPGA board. Their arithmetic circuits come from untrusted design sources, including a language model, and none is used until a formal proof accepts it. After every run, a PC recomputes all of the board's results from the models' original weights.</p>
+    <div class="cta"><a class="btn primary" href="https://doi.org/10.5281/zenodo.24688832">Read the paper</a><a class="btn" href="https://github.com/piternary/proven-ternary">Code on GitHub</a><a class="btn" href="https://doi.org/10.5281/zenodo.24698718">Archived release (DOI)</a><a class="btn" href="https://github.com/piternary/proven-ternary/tree/main/results">Audited results</a></div>
+  </div>
+  <figure>
+    <canvas id="wcanvas" width="64" height="64" role="img" aria-label="A 64 by 64 block of real ternary weights, hard-wired into the chip"></canvas>
+    <div class="legend"><span><i class="sw" style="background:var(--pos)"></i>+1</span><span><i class="sw" style="background:var(--neg)"></i>−1</span><span><i class="sw" style="background:var(--zero)"></i>0, no hardware</span></div>
+    <figcaption>Real weights from Microsoft's BitNet b1.58 2B4T (layer 0, <span class="mono">q_proj</span>, rows and inputs 0–63), wired directly into a proven circuit on the chip. <span id="wstats"></span></figcaption>
+  </figure>
+</header>
+
+<div class="facts">
+  <div class="fact"><b>4.3×</b><span>faster than bitnet.cpp on the same board's four ARM cores for BitNet 2B4T, writing the same text (13.2 vs 3.1 tokens per second)</span></div>
+  <div class="fact"><b>140 million</b><span>integer products in one BitCPM-CANN-8B run, every one recomputed on a PC from the original checkpoint: all exact</span></div>
+  <div class="fact"><b>700 MHz</b><span>and still correct: a proven 16 × 16 ternary block on the chip, against a worst-case prediction of 455 MHz</span></div>
+</div>
+
+<section id="models">
+  <div class="eyebrow">Three models, one small board</div>
+  <h2>Whole models, writing text, on an FPGA</h2>
+  <p>The ternary products run on four engines built around a proven adder core, which stream the weights from memory at five trits per byte. The board's ARM cores do the rest of each layer. The output layer runs on four more engines under a certificate, described below.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th>Ternary weights</th><th>Words / s</th><th>Products audited per run</th><th>ARC-Challenge</th></tr></thead>
+    <tbody>
+      <tr><td>Microsoft BitNet b1.58 2B4T</td><td>2.08 B</td><td>13.2</td><td>every one</td><td>0.705</td></tr>
+      <tr class="base"><td>&nbsp;&nbsp;bitnet.cpp, same board, same text</td><td></td><td>3.1</td><td>—</td><td></td></tr>
+      <tr><td>TII Falcon3-7B-Instruct-1.58bit</td><td>6.65 B</td><td>4.6</td><td>85.3 M, all exact</td><td>0.456</td></tr>
+      <tr><td>OpenBMB BitCPM-CANN-8B</td><td>7.58 B</td><td>5.1</td><td>139.9 M, all exact</td><td>0.832</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Greedy decoding on an AMD Kria KV260 (four Cortex-A53 cores, 4 GB DDR4). ARC-Challenge: all 1,172 test questions, multiple choice, scored with the engines' exact arithmetic. The training method matters more than the size: Falcon3's after-the-fact ternary conversion answers far worse than the two models trained as ternary.</p>
+</section>
+
+<section id="checks">
+  <div class="eyebrow">How it is checked</div>
+  <h2>Two checks around every result</h2>
+  <div class="checks">
+    <div><span class="k">Before silicon</span><h3>Proof</h3><p>A layered Z3 prover compares each arithmetic circuit with a trusted reference. The design candidates come from a DeepSeek design loop and from code generators; neither is trusted, and neither are the hints they give the prover.</p></div>
+    <div><span class="k">After silicon</span><h3>Audit</h3><p>Each run records what the FPGA computed. A PC recomputes every product from the model's published weights, and replays the ARM's floating-point work in a reference model, bit for bit.</p></div>
+    <div><span class="k">Every word</span><h3>Certificate</h3><p>The output layer runs on int8 engines. A rigorous error bound proves that each chosen word is exactly the one the full float32 computation would choose, so the speed-up costs no accuracy.</p></div>
+  </div>
+  <p class="planted">Every check also has a <b>planted fault</b> that it must catch: a wrong circuit with lying hints, a weight changed in memory during a run, one product off by one, an error bound made too small. A check that cannot fail checks nothing.</p>
+</section>
+
+<section id="silicon">
+  <div class="eyebrow">On the chip</div>
+  <h2>Proven blocks run far beyond their sign-off clock</h2>
+  <p>Hard-wired blocks of real BitNet weights, built by a generator and proven before use, swept upward in clock speed on the KV260. Each step is compared with a reference run. On the official Vivado score they are 4.0× (16 × 16) and 5.7× (64 × 64) better than a plain adder tree.</p>
+  <figure>
+    <div class="chart" id="chart" role="img" aria-label="Clock sweeps of two proven designs on the chip"></div>
+    <figcaption>Green: correct at that clock. Red: wrong result. The dashed line is Vivado's worst-case timing prediction for the build.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="eyebrow">Stated plainly</div>
+  <h2>What this is not</h2>
+  <ul class="limits">
+    <li><b>Not everything is proven.</b> The arithmetic cores and hard-wired blocks are. The data-moving shells and the output-layer engines are checked by simulation and by the audit of every run.</li>
+    <li><b>The certificate covers greedy decoding</b>: the top word, not sampling.</li>
+    <li><b>The board is memory-bound.</b> Most of each word's time is spent reading weights at about 13 GB/s; the logic is far from full.</li>
+    <li><b>Not a desktop comparison.</b> The CPU comparison is with bitnet.cpp on the same small board.</li>
+  </ul>
+</section>
+
+<section id="about" class="about">
+  <div style="display:grid; gap:16px; min-width:0">
+    <div class="eyebrow">About</div>
+    <h2>An independent research project</h2>
+    <p>piternary is an independent research project by Valdas Klicmanas, aimed at AI hardware that is cheaper to run and can be trusted. Claude (Anthropic) wrote most of the code and the text of the report under the author's direction, and DeepSeek proposed circuit designs; the author chose the experiments, ran them, checked the results and edited the text. That is part of the experiment: nothing produced this way was accepted without a proof, a simulation against independently computed outputs, or an audit.</p>
+    <p>Everything is open: the prover, the generators, the FPGA engines, the board scripts and the audited run records, under the Apache-2.0 licence.</p>
+  </div>
+  <div class="contact">
+    <span class="eyebrow">Contact</span>
+    <span class="addr">hello@piternary.com</span>
+    <span class="muted" style="font-size:0.88rem">Questions, replications, corrections and collaborations are all welcome.</span>
+  </div>
+</section>
+
+<footer><span>© 2026 Valdas Klicmanas · code under Apache-2.0</span><span>Updated 30 November 2026</span></footer>
+</div>
+
+<script>
+const DATA = {"w":"zzznznzzznzzpzzznznzzzzzzzznznzznnppzznzzzznpzpzzzzzpznnzzzzznnnzpzzzpzzzpzzzpzzznzzzzzznnnzpzpnnpzzzznzpzzzznzzzpznzpzppnnznzzzzzpnnpzznznznpzppnzpnzpzpznzppzznpnpzzpzzznznzzpznzznzzznnznzppzznnzznnnpnnzzzzznzzpnnpzzzpnnpznznpzzpzzpnnnpnnznznnppnpzznnzppzzppznzzzznpnpnzzznznzzpppzzzzzpnpnzzzpzzpzpppnpznzzzznnnnnpzznnpzpzznpznznpnzpznpppznzznnpnzpnnnnznppppznnzzpzzzzzzzznnzpzzzznnnzznnzznpnnnppzpnpzznppnnnznnzzzzppnpnnpznnnppzpnnnzpzpzznzpnnzzzpppznzpzpnznzpzppnpznppzpppzpzpnzpnzppnzpzpppnpznnznnnnnznzzzpzpzznnppnznpzznpnzppnzznpnpnnppzzpppnpnpnpznpppzzznpppzpnnnpnznzzpnznzpzzppnpzpznzznpznppnnnznnnznpnzppnzzpnznzznzpnnppznnnppnppznpnppznppnpnnzppzpznnnzznpnnnznnnznpzznpzpnnzzznppnznpzzpppnnpzzzznpznzppnnzpzppznpnnpnpzpzzzpppzpppzznpzpzpnzpzpppnznpnnznzpnznpzpzzznzpnpznnnppppnpznnnnpzzznzpppznzppznznpnzzzznnzpnpnznnnpzpnzzppnzpppnznnzpnzzpnpppzzpnnznpnpznzzpznzzzzpzzznppnpppzznznzppnnnppnzpnnnzpzzpnnnpnzzpnpnnnnppnpnnpzznnpnpnpzpnnnzpppzznnpzznpzpzppznznpznzzzpzpnnpnnpnnpzzzpnznznnznzppnznznpnpnzznpnzzzzpppnpzpnpnnnpnzzpppnnppnpppnpnppzpznnnpzpnpnppnpnnpnnnppnzpzpnppppnpznppzppnzzzppzzpzzpppznznnnnnzzzpnznpnpznzzzzppppzpzzzpnzzzpznpnnpzpnnzpnznpzznznpzzppnpnzpzppnnzzpnznnpnnnnpnnzpnznzznpzznzpznzpzpnnpnzpnznnzppnnzpzzzzzzppznpzpznzzzpnzzppzzzznnppnzznpnznzppzzppzppnppznznpnnnznznppppznpzzzpznzpnnnppznppznpnpnzpzppnpnpnnppzzpnzzpnnnnpznznnznpnpzppnnnppnnnzppzznznpnpzzpnnppzzppnppppnppzpnznznpnnzzznzzpnznppnznnpnznnppnnpnnnzpzpppnnzzznnnpnpzznzznpzzppnzzpppnnnnpppzzzznppzppzppnpzpppnnnpzppnpnznzppznpzzppnzzpnpzzzzznzpnnppzpnnnnnzpnpnzppnppnznpnpznzpppzppnzznppzzpznnnpzznnnznpnzznznznzpnznnpznnpzpppnpznnznzpzznpnpznnnpnpzpznpzpzzpnpnpnpppnpnppnzzpnpznzpnnnznnnnzpnpppznnznnpnppnznnppznppzpznnzpnnznzpznpnpzppzzznnpznnnpnzzpnpzppnpzpznpzzznppzznznpnnnnppnpnnnpnnzzznzpnzznzppzppnpnznpnnpnpzpppnpppnznpnznnpzpznznnnnzpnnpzznppnzppppnznpzpnnpnnnzznnnnppzpznnpnpzzzpznnnzpppnznznnppppnznpppnnznpznppppznnzpznpzzzpzpnnnppznnpnpzppppppppzzznnppzpnnnpnnzzznnpnnnppnzpnpppnpzppnnnppnpnnznzpzpznpzzppnnpznnpzpppnpnnznnpnpppnzznppzznzzpzzzzpnpnznppnppzppppppzpnzzpzppppppnnznpppppnzppnnznznnzzpnppnpnpnpnnpnnnnpzpnnnznnnnzpnznpnnzzzpzpznznnppnpnzpnzznnnnpnzzznpzppnppzznpznpppzzpnnzzpnnpznpnpnpppnpppppnppppppppnnnpzppnppnnnznnznzppznzzzpppppnzpnzzzznppznzznzznpppznpnzpnnppnpzpnpnpnnzzppnnppnpnnppnnpnzzpzznnppznzznppnzpppzznnzppzpnppnppnzpnpnnnnzppznnppnnpznzpnnnznzzpnppppznnpnpnnzzpnppnpnzppzznznnpzpnnpzpzzpnzpnnnzznpppznpnppzppzznnpnzznnppnpzpzznznznpznnpzznpppzznnnnnpnznpnzpzppnnpnpnzpnnznznpzzpzznpnpnpnnznnnpppnpnzzpnpppznpnnppnznnpnnnnzzzpppznzppznznpnzzppzpnppznpzznppzpppppnpzpnznznnpppnnzpnznpppppnzzzpnppznpnzpzpznzpnpppznnpznnppppnnnpzppzzzzznpzpnznpnzpzzpzzppnnnpzpnnzpnpzpnnzzpnzppzpnznpznznzpznnpnnpznzzzpnzpnpnnppnppzzpppzpppnnzzznzznnpppzznzppzznpnzpnppnnpznnpppnpppnzzznpznnzpznnzppznnpnppnnpnpznpznppzpzpnpzppnznpnppppnnnnzppnpzpzpznzzpzpzpnnnzpzznppppznznppnpnpzpzznzzpnpznpnnpzpnznnnpnpzznznnpznnznpzzpzzpnzzpnpzzznnzpnnnpnnznnnzzpnnppnppzpnpnppnnzpznnnzpnpppzpzzpzznnnpnnzzzznznnpznppppppnzznnpnnnzppnnnnpzpznpznznznnnpppznpnznnnnppppnnpnzpppnnzppnpnnnppzppzzznpppppnppnnpppnnpznzpzppnpnnpnpznppnnnpzzzpnzpzzppppnzpnpzznzznznnpzzznpzpnznnnpnnppppnppznznnpzpzznnnpnpzzzzpzppnnzznpzpzpnzznpppnnzpnnznpnzzpnnpzpnznpzppznnnzpnpppnnznpnnnznppnppppnnzznznppnzpnzppppnznpnzpzpzpnnznpznpznpzzzzzzzznzpnpzpnzzpppzppzpnpppznnppzppnnpnpzpppppnpnnnpzzppznpzzpnnpnzznnnzzzzzzpzppznppnppzppzznnzpzpzzzzpnnpzppnppnpzpnpnnpzppznpppznnnpzzppzpnzpnnpnzzznznznpnznnzppppznznpnpnznppnppnppnpnzznzppzppnpzpnzzpnzznzpznzpppnznzpnzzznzpnzzznpzpzpnnnnnzpnnzpzppzzzppnnznnnpppnppnnnpnznpppppzpzzppznnzppnpznzzzpzppnznppnpzppppppnzznnnpppznnpzpzzzpnnnnzppnzpnnpnnzpnnzzznnnppznnnznzpzzpzpppppnpzzzpnpnnznnnnpnnpnppnppznpnzzpzzznppnnznpzppnzzznzppzpppnnzzznppzppzpnppzpzpnnznpzpnnznnnpnnpzpznnpppppzzpnpnnzpzzppznpppzpznnnzpppnzznnzpzzzznnnppzppnnnznnnpzpznzzzpnnnppnpnpnnpnnnpppzppznpnzzppzpnpnppzpznzznpppznppnppzznpnpzppppzppnpnpznppnnnpnzpzzpppnznnpnznnpzzpznnznzpnppznnnnnnnppzpnpnzzzznznnpnpnzpnzpnppzppzppppnnpnnzpnpnzpnznppzpnnpnzzpppzzznnnpnpzpzppppzznnnnnpzppnzzpnnpnpnnnp","sweep":{"hw16_cse_skew4":{"pred":455,"best":700.0,"bad":null,"rows":[[360,1],[370,1],[380,1],[390,1],[400,1],[410,1],[420,1],[430,1],[440,1],[450,1],[460,1],[470,1],[480,1],[490,1],[500,1],[510,1],[520,1],[530,1],[540,1],[550,1],[560,1],[570,1],[580,1],[590,1],[600,1],[610,1],[620,1],[630,1],[640,1],[650,1],[660,1],[670,1],[680,1],[690,1],[700,1]],"temp":28.3},"hw64_cse_skew4":{"pred":353,"best":510.0,"bad":520.0,"rows":[[280,1],[290,1],[300,1],[310,1],[320,1],[330,1],[340,1],[350,1],[360,1],[370,1],[380,1],[390,1],[400,1],[410,1],[420,1],[430,1],[440,1],[450,1],[460,1],[470,1],[480,1],[490,1],[500,1],[510,1],[520,0],[530,0]],"temp":32.2}},"rows":[["16 \u00d7 16 block","hw16_cse_skew4"],["64 \u00d7 64 block","hw64_cse_skew4"]]};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function drawWeights() {
+  const c = document.getElementById("wcanvas"), x = c.getContext("2d");
+  const col = { p: css("--pos"), n: css("--neg"), z: css("--zero") };
+  for (let i = 0; i < 4096; i++) { x.fillStyle = col[DATA.w[i]]; x.fillRect(i % 64, Math.floor(i / 64), 1, 1); }
+}
+const cnt = ch => [...DATA.w].filter(v => v === ch).length;
+document.getElementById("wstats").textContent = `${cnt("p")} × +1, ${cnt("n")} × −1, ${cnt("z")} zeros.`;
+function drawChart() {
+  const W = 880, rowH = 78, top = 30, left = 150, right = 22, H = top + rowH * DATA.rows.length + 40;
+  const lo = 250, hi = 720, sx = f => left + (f - lo) / (hi - lo) * (W - left - right);
+  const ink = css("--ink"), mu = css("--muted"), ln = css("--line"), ok = css("--ok"), bad = css("--bad"), ac = css("--accent");
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace, monospace" font-size="12">`;
+  for (let f = 300; f <= 700; f += 100) {
+    s += `<line x1="${sx(f)}" x2="${sx(f)}" y1="${top - 8}" y2="${H - 34}" stroke="${ln}"/>`;
+    s += `<text x="${sx(f)}" y="${H - 16}" fill="${mu}" text-anchor="middle">${f}</text>`;
+  }
+  s += `<text x="${W - right}" y="${H - 2}" fill="${mu}" text-anchor="end">clock, MHz</text>`;
+  DATA.rows.forEach(([lab, k], r) => {
+    const d = DATA.sweep[k], y = top + rowH * r + rowH / 2;
+    s += `<text x="0" y="${y - 6}" fill="${ink}" font-weight="600">${lab}</text>`;
+    s += `<text x="0" y="${y + 12}" fill="${mu}">${d.bad ? "correct to " + d.best : "no failure to " + d.best}</text>`;
+    s += `<line x1="${sx(d.pred)}" x2="${sx(d.pred)}" y1="${y - 20}" y2="${y + 20}" stroke="${ac}" stroke-dasharray="4 3"/>`;
+    s += `<text x="${sx(d.pred) - 4}" y="${y - 24}" fill="${ac}" text-anchor="end">predicted ${d.pred}</text>`;
+    d.rows.forEach(([f, good]) => { s += `<circle cx="${sx(f)}" cy="${y}" r="5" fill="${good ? ok : bad}"/>`; });
+  });
+  document.getElementById("chart").innerHTML = s + "</svg>";
+}
+function render() { drawWeights(); drawChart(); }
+render();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+</script>
+</body>
+</html>

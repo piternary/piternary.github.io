@@ -67,7 +67,7 @@ figcaption { font-size: 0.84rem; color: var(--muted); max-width: 58ch; }
 .sw { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); }
 
 /* facts */
-.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .fact { border-top: 2px solid var(--ink); padding-top: 12px; display: grid; gap: 4px; align-content: start; }
 .fact b { font: 800 1.9rem/1.05 var(--f-display); font-variant-numeric: tabular-nums; }
 .fact span { font-size: 0.9rem; color: var(--muted); line-height: 1.45; }
@@ -99,6 +99,7 @@ tr.base td { color: var(--muted); }
 .about { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 36px; align-items: start; }
 .contact { border: 1px solid var(--line); background: var(--surface); padding: 18px 20px; display: grid; gap: 8px; }
 .contact .addr { font: 600 1rem var(--f-mono); word-break: break-all; }
+footer .legal { flex-basis: 100%; }
 footer { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 @media (max-width: 800px) {
@@ -120,7 +121,7 @@ footer { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--li
 <header class="hero">
   <div class="hero-text">
     <div class="eyebrow">Proven ternary hardware</div>
-    <h1>Language models on additions alone. Every circuit proven, every run audited.</h1>
+    <h1>Language models on additions alone. Every arithmetic circuit proven, every run audited.</h1>
     <p class="lede">Ternary language models keep each weight at −1, 0 or +1, so their matrix multiplications become additions. Here, three published ternary models up to eight billion weights write text on a small AMD Kria KV260 FPGA board. Their arithmetic circuits come from untrusted design sources, including a language model, and none is used until a formal proof accepts it. After every run, a PC recomputes all of the board's results from the models' original weights.</p>
     <div class="cta"><a class="btn primary" href="https://doi.org/10.5281/zenodo.24688832">Read the paper</a><a class="btn" href="https://github.com/piternary/proven-ternary">Code on GitHub</a><a class="btn" href="https://doi.org/10.5281/zenodo.24698718">Archived release (DOI)</a><a class="btn" href="https://github.com/piternary/proven-ternary/tree/main/results">Audited results</a></div>
   </div>
@@ -133,6 +134,7 @@ footer { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--li
 
 <div class="facts">
   <div class="fact"><b>4.3×</b><span>faster than bitnet.cpp on the same board's four ARM cores for BitNet 2B4T, writing the same text (13.2 vs 3.1 tokens per second)</span></div>
+  <div class="fact"><b>~3×</b><span>less energy per word than bitnet.cpp on the same board: about 0.49 vs 1.56 joules per token for BitNet 2B4T, whole board, measured at its 5 V power input (an estimate)</span></div>
   <div class="fact"><b>140 million</b><span>integer products in one BitCPM-CANN-8B run, every one recomputed on a PC from the original checkpoint: all exact</span></div>
   <div class="fact"><b>700 MHz</b><span>and still correct: a proven 16 × 16 ternary block on the chip, against a worst-case prediction of 455 MHz</span></div>
 </div>
@@ -188,18 +190,19 @@ footer { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--li
 <section id="about" class="about">
   <div style="display:grid; gap:16px; min-width:0">
     <div class="eyebrow">About</div>
-    <h2>An independent research project</h2>
-    <p>piternary is an independent research project by Valdas Klicmanas, aimed at AI hardware that is cheaper to run and can be trusted. Claude (Anthropic) wrote most of the code and the text of the report under the author's direction, and DeepSeek proposed circuit designs; the author chose the experiments, ran them, checked the results and edited the text. That is part of the experiment: nothing produced this way was accepted without a proof, a simulation against independently computed outputs, or an audit.</p>
+    <h2>A small UK company, working in the open</h2>
+    <p>piternary is the work of PITERNARY LIMITED, a UK company founded by Valdas Klicmanas, aimed at AI hardware that is cheaper to run and can be trusted. Claude (Anthropic) wrote most of the code and the text of the report under the author's direction, and DeepSeek proposed circuit designs; the author chose the experiments, ran them, checked the results and edited the text. That is part of the experiment: nothing produced this way was accepted without a proof, a simulation against independently computed outputs, or an audit.</p>
     <p>Everything is open: the prover, the generators, the FPGA engines, the board scripts and the audited run records, under the Apache-2.0 licence.</p>
   </div>
   <div class="contact">
     <span class="eyebrow">Contact</span>
     <span class="addr">hello@piternary.com</span>
+    <span style="font-size:0.95rem">Building AI into devices with tight power, cost or privacy limits? We would like to hear about them.</span>
     <span class="muted" style="font-size:0.88rem">Questions, replications, corrections and collaborations are all welcome.</span>
   </div>
 </section>
 
-<footer><span>© 2026 Valdas Klicmanas · code under Apache-2.0</span><span>Updated 17 December 2026</span></footer>
+<footer><span>© 2026 Valdas Klicmanas · code under Apache-2.0</span><span>Updated 17 December 2026</span><span class="legal">PITERNARY LIMITED · registered in England and Wales, company number 17637730 · registered office: 82A James Carter Road, Mildenhall, Bury St Edmunds, IP28 7DE</span></footer>
 </div>
 
 <script>
